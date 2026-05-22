@@ -133,27 +133,23 @@
     let debugger_ = null;
     let debugLineDecorations = [];
 
-    // Default code (Romanian pseudocode syntax) - demo with nested blocks
-    const defaultCode = `# Exemplu de pseudocod cu blocuri imbricate
+    // Default code
+    const defaultCode = `# Simulare bac mate-info 2026
+# Subiectul al II-lea
 
-citeste m, n
-
-daca m < n atunci
-    repeta
-        x <- m
-        y <- n
-        n <- n - 1
-        repeta
-            daca x > y atunci
-                x <- x - y
-            altfel
-                y <- y - x
-            sf
-        pana cand y = 0
-    pana cand x != 1
-sf
-
-scrie n + 1`;
+citeste n
+# (numar natural)
+x<-0; y<-0; p<-1
+repeta
+    c<-n%10; n<-[n/10]
+    daca c%2=0 atunci
+        x<-x*10+c
+        y<-c*p+y; p<-p*10
+    sf
+pana cand n=0
+daca x<y atunci scrie x
+altfel scrie y
+sf`;
 
     // Gruvbox Dark theme for Monaco
     const gruvboxTheme = {

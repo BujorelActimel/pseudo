@@ -21,15 +21,16 @@ static hashmap_t* get_replacement_map(void) {
 
     // Symbols
     ADD_MAPPING("≤", "<=");
-    ADD_MAPPING("", "<=");
+    ADD_MAPPING("⩽", "<=");
     ADD_MAPPING("≠", "!=");
-    ADD_MAPPING("", "!=");
+    ADD_MAPPING("≢", "!=");
     ADD_MAPPING("≥", ">=");
     ADD_MAPPING("→", "->");
     ADD_MAPPING("←", "<-");
-    ADD_MAPPING("", "<-");
-    ADD_MAPPING("", "<-");
-    ADD_MAPPING("", "<->");
+    ADD_MAPPING("", "<-");  // U+F0DF Symbol font arrow
+    ADD_MAPPING("⟵", "<-");
+    ADD_MAPPING("⇐", "<-");
+    ADD_MAPPING("↔", "<->");
     ADD_MAPPING("■", "sf");
     // might remove these
     ADD_MAPPING("<-->", "<->");

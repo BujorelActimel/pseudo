@@ -335,6 +335,32 @@ x <- 10  # comentariu inline
 # la execuție
 ```
 
+## Simboluri Alternative
+
+Interpretorul acceptă variante Unicode pentru operatori — utile dacă copiați cod dintr-un subiect de bacalaureat sau dintr-un PDF:
+
+| Scrieți | Echivalent |
+|---------|-----------|
+| `←` | `<-` (atribuire) |
+| `≤` | `<=` |
+| `≥` | `>=` |
+| `≠` | `!=` |
+| `<-->`, `<--->` | `<->` (swap) |
+| `„text"`, `"text"`, `'text'` | `"text"` (șir) |
+
+Butonul **Format** din editor normalizează aceste simboluri la forma canonică ASCII. Normalizarea nu este automată — trebuie apăsat manual înainte de execuție.
+
+### Diacritice
+
+Cuvintele cheie **nu** conțin diacritice (`daca`, nu `dacă`; `pentru`, nu `pentry`). Totuși, interpretorul acceptă și variante cu diacritice scrise din greșeală în identificatori, normalizând:
+
+| Cu diacritice | Normalizat |
+|---------------|-----------|
+| `ă`, `â` | `a` |
+| `î` | `i` |
+| `ș`, `ş` | `s` |
+| `ț`, `ţ` | `t` |
+
 ## Referință Rapidă
 
 ### Cuvinte Cheie

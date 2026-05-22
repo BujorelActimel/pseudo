@@ -78,13 +78,6 @@ runtime_t* runtime_create(io_t* io) {
     rt->last_condition_result = false;
     rt->has_condition_info = false;
 
-    // Initialize debugger state
-    for (int i = 0; i < MAX_SNAPSHOTS; i++) {
-        rt->snapshots[i] = NULL;
-    }
-    rt->snapshot_head = 0;
-    rt->snapshot_count = 0;
-
     return rt;
 }
 
@@ -96,7 +89,6 @@ void runtime_destroy(runtime_t* rt) {
         stack_pop(rt);
     }
 
-    runtime_clear_snapshots(rt);
     parser_destroy(rt->parser);
     env_destroy(rt->env);
     if (rt->error_msg) string_destroy(rt->error_msg);

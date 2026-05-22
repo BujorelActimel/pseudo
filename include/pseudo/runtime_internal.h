@@ -74,10 +74,6 @@ struct runtime {
     bool last_condition_result;
     bool has_condition_info;
 
-    // Debugger state - snapshots stored as circular buffer
-    struct runtime_snapshot* snapshots[MAX_SNAPSHOTS];
-    int snapshot_head;
-    int snapshot_count;
 };
 
 #endif // PSEUDO_RUNTIME_INTERNAL_H

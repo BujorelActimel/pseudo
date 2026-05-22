@@ -140,8 +140,8 @@
         updateDebugUI([], [], null);
 
         // Highlight first line
-        const firstLine = debugger_.getNextLine();
-        highlightDebugLine(firstLine);
+        const initState = debugger_.getState();
+        highlightDebugLine(initState.line);
 
         // Enable controls
         debugStepInto.disabled = false;
@@ -236,10 +236,11 @@
         }
       };
 
-      const result = debugger_.stepInto();
+      const result = debugger_.step();
       processOutput();
 
-      if (result.needsInput) {
+      // 0=CONTINUE, 1=DONE, 2=NEEDS_INPUT, 3=ERROR
+      if (result.status === 2) {
         isWaitingForInput = true;
         debugStepInto.disabled = true;
         showInputPrompt();
@@ -253,15 +254,15 @@
         return;
       }
 
-      if (result.hasError) {
+      if (result.status === 3) {
         const error = Module._pseudo_get_error();
         appendToConsole('Eroare de execuție: ' + (error ? Module.UTF8ToString(error) : 'eroare necunoscută'), 'error');
       }
 
-      updateDebugUI(result.variables || [], result.changedVars || [], result.conditionInfo);
+      updateDebugUI(result.variables || [], result.changedVars || [], result.condition);
       highlightDebugLine(result.line);
 
-      if (result.done) {
+      if (result.status === 1) {
         appendToConsole('Program terminat.', 'system');
         debugStepInto.disabled = true;
       }
@@ -290,8 +291,8 @@
       processOutput();
 
       // Get final state
-      const variables = debugger_.getVariables();
-      updateDebugUI(variables, [], null);
+      const finalState = debugger_.getState();
+      updateDebugUI(finalState.variables || [], [], null);
       clearDebugHighlight();
 
       // 0 = EXEC_CONTINUE, 1 = EXEC_DONE, 2 = EXEC_NEEDS_INPUT, 3 = EXEC_ERROR

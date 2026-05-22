@@ -143,89 +143,75 @@ void pseudo_request_stop(void) {
 // === Debugger exports ===
 
 EMSCRIPTEN_KEEPALIVE
-char* pseudo_get_variables_json(void) {
-    if (!g_runtime) return NULL;
-    string_t* json = runtime_get_variables_json(g_runtime);
-    if (!json) return NULL;
-
-    // Copy to malloc'd buffer for JS to free
-    const char* str = string_cstr(json);
-    size_t len = string_length(json);
-    char* result = malloc(len + 1);
-    if (result) {
-        memcpy(result, str, len + 1);
-    }
-    string_destroy(json);
-    return result;
-}
-
-EMSCRIPTEN_KEEPALIVE
-int pseudo_create_snapshot(void) {
-    if (!g_runtime) return -1;
-    return runtime_create_snapshot(g_runtime);
-}
-
-EMSCRIPTEN_KEEPALIVE
-int pseudo_restore_snapshot(int snapshot_id) {
-    if (!g_runtime) return 0;
-    return runtime_restore_snapshot(g_runtime, snapshot_id) ? 1 : 0;
-}
-
-EMSCRIPTEN_KEEPALIVE
-void pseudo_clear_snapshots(void) {
-    if (g_runtime) {
-        runtime_clear_snapshots(g_runtime);
-    }
-}
-
-EMSCRIPTEN_KEEPALIVE
-int pseudo_get_next_line(void) {
-    if (!g_runtime) return 0;
-    return (int)runtime_get_next_line(g_runtime);
-}
-
-EMSCRIPTEN_KEEPALIVE
-int pseudo_get_snapshot_count(void) {
-    if (!g_runtime) return 0;
-    return runtime_get_snapshot_count(g_runtime);
-}
-
-EMSCRIPTEN_KEEPALIVE
 void pseudo_set_debug_mode(int enabled) {
     if (g_runtime) {
         runtime_set_debug_mode(g_runtime, enabled != 0);
     }
 }
 
-// Returns JSON: {"text": "condition", "result": true/false, "valid": true/false}
-EMSCRIPTEN_KEEPALIVE
-char* pseudo_get_condition_info(void) {
-    if (!g_runtime) {
-        char* result = malloc(32);
-        if (result) strcpy(result, "{\"valid\":false}");
-        return result;
+// Build state JSON: {"status":N,"line":N,"variables":[...],"condition":{...}}
+// status values match exec_state_t: 0=CONTINUE, 1=DONE, 2=NEEDS_INPUT, 3=ERROR
+static char* build_state_json(int status) {
+    string_t* vars_json = g_runtime ? runtime_get_variables_json(g_runtime) : NULL;
+    condition_info_t cond = g_runtime ? runtime_get_last_condition(g_runtime)
+                                      : (condition_info_t){ NULL, false, false };
+    uint32_t line = g_runtime ? runtime_get_current_line(g_runtime) : 0;
+
+    size_t vars_len = vars_json ? string_length(vars_json) : 2;
+    size_t cond_text_len = cond.valid && cond.condition_text ? strlen(cond.condition_text) : 0;
+    size_t buf = vars_len + cond_text_len * 2 + 128;
+
+    char* result = malloc(buf);
+    if (!result) {
+        string_destroy(vars_json);
+        return NULL;
     }
 
-    condition_info_t info = runtime_get_last_condition(g_runtime);
-
-    if (!info.valid) {
-        char* result = malloc(32);
-        if (result) strcpy(result, "{\"valid\":false}");
-        return result;
+    // condition fragment
+    char cond_buf[cond_text_len * 2 + 64 + 1];
+    if (cond.valid && cond.condition_text) {
+        // minimal escape: replace " with \"
+        char escaped[cond_text_len * 2 + 1];
+        size_t ei = 0;
+        for (const char* p = cond.condition_text; *p; p++) {
+            if (*p == '"')  { escaped[ei++] = '\\'; escaped[ei++] = '"'; }
+            else            { escaped[ei++] = *p; }
+        }
+        escaped[ei] = '\0';
+        snprintf(cond_buf, sizeof(cond_buf),
+                 "{\"text\":\"%s\",\"result\":%s,\"valid\":true}",
+                 escaped, cond.result ? "true" : "false");
+    } else {
+        strcpy(cond_buf, "{\"valid\":false}");
     }
 
-    // Build JSON with proper escaping
-    size_t text_len = info.condition_text ? strlen(info.condition_text) : 0;
-    size_t buf_size = text_len * 2 + 64;  // Extra space for escaping and JSON structure
-    char* result = malloc(buf_size);
-    if (!result) return NULL;
+    snprintf(result, buf,
+             "{\"status\":%d,\"line\":%u,\"variables\":%s,\"condition\":%s}",
+             status, line,
+             vars_json ? string_cstr(vars_json) : "[]",
+             cond_buf);
 
-    // Simple JSON construction (condition text should be simple enough)
-    snprintf(result, buf_size, "{\"text\":\"%s\",\"result\":%s,\"valid\":true}",
-        info.condition_text ? info.condition_text : "",
-        info.result ? "true" : "false");
-
+    string_destroy(vars_json);
     return result;
+}
+
+// Execute one step and return full state JSON (freed by pseudo_free_output)
+EMSCRIPTEN_KEEPALIVE
+char* pseudo_debug_step(void) {
+    int status = g_runtime ? (int)runtime_step(g_runtime) : 1;
+    return build_state_json(status);
+}
+
+// Return current state without executing (for initial display and after pseudo_run)
+EMSCRIPTEN_KEEPALIVE
+char* pseudo_debug_get_state(void) {
+    return build_state_json(0);
+}
+
+// Reset debug state (called on new run)
+EMSCRIPTEN_KEEPALIVE
+void pseudo_debug_reset(void) {
+    // Nothing to reset now that snapshots are gone; kept for API symmetry
 }
 
 // === Transpiler export ===

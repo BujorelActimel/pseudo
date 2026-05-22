@@ -211,7 +211,7 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.4);
     }
 
-    .btn-lint-float {
+    .btn-format-float {
       position: absolute;
       top: 8px;
       right: 20px;
@@ -231,14 +231,14 @@
       opacity: 0.7;
     }
 
-    .btn-lint-float:hover {
+    .btn-format-float:hover {
       background: var(--bg2);
       border-color: var(--yellow);
       color: var(--yellow);
       opacity: 1;
     }
 
-    .btn-lint-float .icon {
+    .btn-format-float .icon {
       width: 16px;
       height: 16px;
     }

@@ -1,5 +1,5 @@
 #include "transpiler_internal.h"
-#include "pseudo/linter.h"
+#include "pseudo/formatter.h"
 #include <tree_sitter/api.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1142,7 +1142,7 @@ char* transpile_source(const char* source, transpile_lang_t lang, char** error_o
     if (!source) return NULL;
 
     string_t* src    = string_create_from(source);
-    string_t* linted = lint(src);
+    string_t* linted = format_source(src);
     string_destroy(src);
 
     parser_t* parser = parser_create();

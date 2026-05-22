@@ -117,7 +117,7 @@
     const tabsScrollLeft = document.getElementById('tabs-scroll-left');
     const tabsScrollRight = document.getElementById('tabs-scroll-right');
     const btnBacMode = document.getElementById('btn-bac-mode');
-    const btnLint = document.getElementById('btn-lint');
+    const btnFormat = document.getElementById('btn-format');
 
     // Debug UI elements
     const debugToolbarControls = document.getElementById('debug-toolbar-controls');

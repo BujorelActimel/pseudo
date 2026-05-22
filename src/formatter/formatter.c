@@ -1,4 +1,4 @@
-#include "pseudo/linter.h"
+#include "pseudo/formatter.h"
 #include "pseudo/hashmap.h"
 #include <string.h>
 #include <stdlib.h>
@@ -21,15 +21,15 @@ static hashmap_t* get_replacement_map(void) {
 
     // Symbols
     ADD_MAPPING("≤", "<=");
-    ADD_MAPPING("", "<=");
+    ADD_MAPPING("", "<=");
     ADD_MAPPING("≠", "!=");
-    ADD_MAPPING("", "!=");
+    ADD_MAPPING("", "!=");
     ADD_MAPPING("≥", ">=");
     ADD_MAPPING("→", "->");
     ADD_MAPPING("←", "<-");
-    ADD_MAPPING("", "<-");
-    ADD_MAPPING("", "<-");
-    ADD_MAPPING("", "<->");
+    ADD_MAPPING("", "<-");
+    ADD_MAPPING("", "<-");
+    ADD_MAPPING("", "<->");
     ADD_MAPPING("■", "sf");
     // might remove these
     ADD_MAPPING("<-->", "<->");
@@ -42,10 +42,11 @@ static hashmap_t* get_replacement_map(void) {
     ADD_MAPPING("|", "    ");
 
     // Quotes
-    ADD_MAPPING("’", "'");
-    ADD_MAPPING("‘", "'");
-    ADD_MAPPING("”", "\"");
-    ADD_MAPPING("„", "\"");
+    ADD_MAPPING("'", "'");
+    ADD_MAPPING("'", "'");
+    ADD_MAPPING("“", "\"");  // “ U+201C left double quotation mark
+    ADD_MAPPING("”", "\"");  // ” U+201D right double quotation mark
+    ADD_MAPPING("„", "\"");  // „ U+201E low-9 quotation mark
 
     // Box drawing
     ADD_MAPPING("┌", "");
@@ -192,7 +193,7 @@ static string_t* structural_indent(const string_t* source) {
     return result;
 }
 
-string_t* lint(const string_t* source) {
+string_t* format_source(const string_t* source) {
     hashmap_t* map = get_replacement_map();
     string_t* substituted = string_create();
 

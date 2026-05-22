@@ -1,4 +1,4 @@
-#include "pseudo/linter.h"
+#include "pseudo/formatter.h"
 #include "pseudo/string.h"
 #include <stdio.h>
 #include <string.h>
@@ -11,15 +11,15 @@
     printf(" PASSED\n"); \
 } while(0)
 
-static void assert_lint_equals(const char* input, const char* expected) {
+static void assert_format_equals(const char* input, const char* expected) {
     string_t* input_str = string_create_from(input);
-    string_t* result = lint(input_str);
+    string_t* result = format_source(input_str);
     const char* result_cstr = string_cstr(result);
 
     if (strcmp(result_cstr, expected) != 0) {
         printf("\n  Expected: \"%s\"\n", expected);
         printf("  Got:      \"%s\"\n", result_cstr);
-        assert(0 && "Linter output mismatch");
+        assert(0 && "Formatter output mismatch");
     }
 
     string_destroy(input_str);
@@ -27,127 +27,127 @@ static void assert_lint_equals(const char* input, const char* expected) {
 }
 
 TEST(no_replacements) {
-    assert_lint_equals("hello world", "hello world\n");
+    assert_format_equals("hello world", "hello world\n");
 }
 
 TEST(single_replacement_arrow) {
-    assert_lint_equals("a → b", "a -> b\n");
+    assert_format_equals("a → b", "a -> b\n");
 }
 
 TEST(single_replacement_less_equal) {
-    assert_lint_equals("x ≤ 5", "x <= 5\n");
+    assert_format_equals("x ≤ 5", "x <= 5\n");
 }
 
 TEST(single_replacement_not_equal) {
-    assert_lint_equals("x ≠ y", "x != y\n");
+    assert_format_equals("x ≠ y", "x != y\n");
 }
 
 TEST(single_replacement_greater_equal) {
-    assert_lint_equals("x ≥ 10", "x >= 10\n");
+    assert_format_equals("x ≥ 10", "x >= 10\n");
 }
 
 TEST(single_replacement_left_arrow) {
-    assert_lint_equals("x ← 5", "x <- 5\n");
+    assert_format_equals("x ← 5", "x <- 5\n");
 }
 
 TEST(single_replacement_square) {
-    assert_lint_equals("■ algoritm", "sf algoritm\n");
+    assert_format_equals("■ algoritm", "sf algoritm\n");
 }
 
 TEST(multiple_replacements) {
-    assert_lint_equals("x ≤ 5 ≠ y ≥ 10", "x <= 5 != y >= 10\n");
+    assert_format_equals("x ≤ 5 ≠ y ≥ 10", "x <= 5 != y >= 10\n");
 }
 
 // After structural pass, a pipe/bar at depth-0 with no block context yields no indent
 TEST(pipe_stripped) {
-    assert_lint_equals("|code", "code\n");
+    assert_format_equals("|code", "code\n");
 }
 
 TEST(pipe_space_stripped) {
-    assert_lint_equals("| code", "code\n");
+    assert_format_equals("| code", "code\n");
 }
 
 TEST(vertical_bar_stripped) {
-    assert_lint_equals("│code", "code\n");
+    assert_format_equals("│code", "code\n");
 }
 
 TEST(vertical_bar_space_stripped) {
-    assert_lint_equals("│ code", "code\n");
+    assert_format_equals("│ code", "code\n");
 }
 
 TEST(smart_quotes) {
-    assert_lint_equals("'hello'", "'hello'\n");
+    assert_format_equals("'hello'", "'hello'\n");
 }
 
 TEST(consecutive_replacements) {
-    assert_lint_equals("→→→", "->->->\n");
+    assert_format_equals("→→→", "->->->\n");
 }
 
 TEST(replacement_at_start) {
-    assert_lint_equals("≤start", "<=start\n");
+    assert_format_equals("≤start", "<=start\n");
 }
 
 TEST(replacement_at_end) {
-    assert_lint_equals("end≥", "end>=\n");
+    assert_format_equals("end≥", "end>=\n");
 }
 
 TEST(mixed_text_and_replacements) {
-    assert_lint_equals("dacă x ≤ 10 atunci\n│x ← x + 1", "daca x <= 10 atunci\n\tx <- x + 1\n");
+    assert_format_equals("dacă x ≤ 10 atunci\n│x ← x + 1", "daca x <= 10 atunci\n\tx <- x + 1\n");
 }
 
 TEST(empty_string) {
-    assert_lint_equals("", "");
+    assert_format_equals("", "");
 }
 
 TEST(only_replacement) {
-    assert_lint_equals("≠", "!=\n");
+    assert_format_equals("≠", "!=\n");
 }
 
 TEST(box_string) {
-    assert_lint_equals("└■", "sf\n");
-    assert_lint_equals("┌daca", "daca\n");
+    assert_format_equals("└■", "sf\n");
+    assert_format_equals("┌daca", "daca\n");
 }
 
 // Keyword normalization tests
 TEST(keyword_citeste_variant1) {
-    assert_lint_equals("citeşte x", "citeste x\n");
+    assert_format_equals("citeşte x", "citeste x\n");
 }
 
 TEST(keyword_citeste_variant2) {
-    assert_lint_equals("citește x", "citeste x\n");
+    assert_format_equals("citește x", "citeste x\n");
 }
 
 TEST(keyword_cat_timp) {
-    assert_lint_equals("cât timp x > 0", "cat timp x > 0\n");
+    assert_format_equals("cât timp x > 0", "cat timp x > 0\n");
 }
 
 TEST(keyword_pana_cand) {
-    assert_lint_equals("până când done", "pana cand done\n");
+    assert_format_equals("până când done", "pana cand done\n");
 }
 
 TEST(keyword_daca) {
-    assert_lint_equals("dacă x > 5", "daca x > 5\n");
+    assert_format_equals("dacă x > 5", "daca x > 5\n");
 }
 
 TEST(keyword_executa) {
-    assert_lint_equals("execută cod", "executa cod\n");
+    assert_format_equals("execută cod", "executa cod\n");
 }
 
 TEST(keyword_repeta) {
-    assert_lint_equals("repetă 10", "repeta 10\n");
+    assert_format_equals("repetă 10", "repeta 10\n");
 }
 
 TEST(keyword_si_variant1) {
-    assert_lint_equals("x și y", "x si y\n");
+    assert_format_equals("x și y", "x si y\n");
 }
 
 TEST(keyword_si_variant2) {
-    assert_lint_equals("a şi b", "a si b\n");
+    assert_format_equals("a şi b", "a si b\n");
 }
 
 // Structural indentation tests
 TEST(structural_if) {
-    assert_lint_equals(
+    assert_format_equals(
         "daca x > 0 atunci\n"
         "scrie x\n"
         "sf",
@@ -158,7 +158,7 @@ TEST(structural_if) {
 }
 
 TEST(structural_if_else) {
-    assert_lint_equals(
+    assert_format_equals(
         "daca x > 0 atunci\n"
         "scrie x\n"
         "altfel\n"
@@ -173,7 +173,7 @@ TEST(structural_if_else) {
 }
 
 TEST(structural_while) {
-    assert_lint_equals(
+    assert_format_equals(
         "cat timp x > 0 executa\n"
         "x <- x - 1\n"
         "sf",
@@ -184,7 +184,7 @@ TEST(structural_while) {
 }
 
 TEST(structural_for) {
-    assert_lint_equals(
+    assert_format_equals(
         "pentru i <- 1, 10 executa\n"
         "scrie i\n"
         "sf",
@@ -195,7 +195,7 @@ TEST(structural_for) {
 }
 
 TEST(structural_repeta) {
-    assert_lint_equals(
+    assert_format_equals(
         "repeta\n"
         "x <- x + 1\n"
         "pana cand x > 10",
@@ -206,7 +206,7 @@ TEST(structural_repeta) {
 }
 
 TEST(structural_do_while) {
-    assert_lint_equals(
+    assert_format_equals(
         "executa\n"
         "x <- x + 1\n"
         "cat timp x < 10",
@@ -217,7 +217,7 @@ TEST(structural_do_while) {
 }
 
 TEST(structural_nested) {
-    assert_lint_equals(
+    assert_format_equals(
         "daca x > 0 atunci\n"
         "pentru i <- 1, x executa\n"
         "scrie i\n"
@@ -232,7 +232,7 @@ TEST(structural_nested) {
 }
 
 TEST(structural_pipes_in_context) {
-    assert_lint_equals(
+    assert_format_equals(
         "daca x > 0 atunci\n"
         "|scrie x\n"
         "sf",
@@ -243,7 +243,7 @@ TEST(structural_pipes_in_context) {
 }
 
 TEST(full_pseudocode_example) {
-    assert_lint_equals(
+    assert_format_equals(
         "■ algoritm\n"
         "│ citeşte x\n"
         "│ dacă x ≥ 5 atunci\n"
@@ -260,7 +260,7 @@ TEST(full_pseudocode_example) {
 }
 
 int main(void) {
-    printf("Running linter tests...\n\n");
+    printf("Running formatter tests...\n\n");
 
     RUN_TEST(no_replacements);
     RUN_TEST(single_replacement_arrow);

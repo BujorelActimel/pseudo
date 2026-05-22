@@ -4,7 +4,7 @@
 #include "pseudo/parser.h"
 #include "pseudo/environment.h"
 #include "pseudo/value.h"
-#include "pseudo/linter.h"
+#include "pseudo/formatter.h"
 #include "pseudo/string.h"
 #include <tree_sitter/api.h>
 #include <assert.h>
@@ -121,7 +121,7 @@ bool runtime_load(runtime_t* rt, const char* source) {
     }
 
     string_t* source_str = string_create_from(source);
-    string_t* linted = lint(source_str);
+    string_t* linted = format_source(source_str);
     string_destroy(source_str);
 
     parser_error_t err = parser_parse(rt->parser, linted);

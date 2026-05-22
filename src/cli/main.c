@@ -1,4 +1,5 @@
-#include "pseudo/linter.h"
+#include "pseudo/formatter.h"
+#include "pseudo/check.h"
 #include "pseudo/parser.h"
 #include "pseudo/runtime.h"
 #include "pseudo/transpiler.h"
@@ -14,7 +15,8 @@ static void print_usage(const char* prog_name) {
     printf("Usage: %s <command> [options]\n\n", prog_name);
     printf("Commands:\n");
     printf("  run <file>                    Execute pseudocode file\n");
-    printf("  lint <file>                   Lint pseudocode file\n");
+    printf("  format <file>                 Format pseudocode file (normalize symbols)\n");
+    printf("  check <file>                  Analiza statica (linter) a pseudocodului\n");
     printf("  parse <file>                  Parse and show syntax tree\n");
     printf("  debug <file>                  Debug tree (shows all nodes + ERROR/MISSING)\n");
     printf("  transpile <target> <file>     Transpile to C, C++ or Pascal\n");
@@ -48,9 +50,9 @@ static string_t* read_file(const char* filename) {
     return content;
 }
 
-static int cmd_lint(int argc, char** argv) {
+static int cmd_format(int argc, char** argv) {
     if (argc < 3) {
-        fprintf(stderr, "Eroare: comanda lint necesita un fisier\n\n");
+        fprintf(stderr, "Eroare: comanda format necesita un fisier\n\n");
         print_usage(argv[0]);
         return 1;
     }
@@ -60,7 +62,7 @@ static int cmd_lint(int argc, char** argv) {
         return 1;
     }
 
-    string_t* output = lint(input);
+    string_t* output = format_source(input);
     printf("%s", string_cstr(output));
 
     string_destroy(input);
@@ -83,7 +85,7 @@ static int cmd_parse(int argc, char** argv) {
     }
 
     // Lint first
-    string_t* linted = lint(input);
+    string_t* linted = format_source(input);
     string_destroy(input);
 
     // Parse
@@ -133,7 +135,7 @@ static int cmd_debug(int argc, char** argv) {
     }
 
     // Lint first
-    string_t* linted = lint(input);
+    string_t* linted = format_source(input);
     string_destroy(input);
 
     // Parse (ignore errors - we want to see the tree anyway)
@@ -226,6 +228,50 @@ static int cmd_equivalence(int argc, char** argv) {
     return 0;
 }
 
+static int cmd_check(int argc, char** argv) {
+    if (argc < 3) {
+        fprintf(stderr, "Eroare: comanda check necesita un fisier\n\n");
+        print_usage(argv[0]);
+        return 1;
+    }
+
+    string_t* input = read_file(argv[2]);
+    if (!input) return 1;
+
+    string_t* formatted = format_source(input);
+    string_destroy(input);
+
+    parser_t* parser = parser_create();
+    if (!parser) {
+        fprintf(stderr, "Eroare: Nu s-a putut crea parser-ul\n");
+        string_destroy(formatted);
+        return 1;
+    }
+
+    parser_error_t error = parser_parse(parser, formatted);
+    string_destroy(formatted);
+    parser_error_free(&error);
+
+    check_result_t* result = check_analyze(parser);
+    parser_destroy(parser);
+
+    if (!result || result->count == 0) {
+        printf("Niciun avertisment.\n");
+        check_result_free(result);
+        return 0;
+    }
+
+    for (size_t i = 0; i < result->count; i++) {
+        check_diag_t* d = &result->items[i];
+        const char* label = (d->severity == CHECK_ERROR) ? "eroare" : "avertisment";
+        printf("%s[%s] la linia %u, coloana %u: %s\n",
+               label, d->code, d->line, d->column, string_cstr(d->message));
+    }
+
+    check_result_free(result);
+    return 1;
+}
+
 static int cmd_run(int argc, char** argv) {
     if (argc < 3) {
         fprintf(stderr, "Eroare: comanda run necesita un fisier\n\n");
@@ -290,8 +336,10 @@ int main(int argc, char** argv) {
 
     if (strcmp(command, "run") == 0) {
         return cmd_run(argc, argv);
-    } else if (strcmp(command, "lint") == 0) {
-        return cmd_lint(argc, argv);
+    } else if (strcmp(command, "format") == 0) {
+        return cmd_format(argc, argv);
+    } else if (strcmp(command, "check") == 0) {
+        return cmd_check(argc, argv);
     } else if (strcmp(command, "parse") == 0) {
         return cmd_parse(argc, argv);
     } else if (strcmp(command, "debug") == 0) {

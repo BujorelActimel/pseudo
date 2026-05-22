@@ -1,6 +1,7 @@
 #include "pseudo/runtime.h"
 #include "pseudo/debugger.h"
-#include "pseudo/linter.h"
+#include "pseudo/formatter.h"
+#include "pseudo/check.h"
 #include "pseudo/transpiler.h"
 #include "pseudo/equivalence.h"
 #include "pseudo/string.h"
@@ -262,27 +263,113 @@ char* pseudo_convert_loop(const char* source, int line, int col,
     return equiv_convert_loop(source, (uint32_t)line, (uint32_t)col, target_type);
 }
 
-// === Linter export ===
+// === Check (semantic linter) export ===
 
 EMSCRIPTEN_KEEPALIVE
-char* pseudo_lint(const char* source) {
+char* pseudo_check(const char* source) {
+    if (!source) {
+        char* empty = malloc(3);
+        if (empty) strcpy(empty, "[]");
+        return empty;
+    }
+
+    string_t* src = string_create_from(source);
+    if (!src) return NULL;
+    string_t* formatted = format_source(src);
+    string_destroy(src);
+    if (!formatted) return NULL;
+
+    parser_t* parser = parser_create();
+    if (!parser) {
+        string_destroy(formatted);
+        return NULL;
+    }
+    parser_error_t perr = parser_parse(parser, formatted);
+    string_destroy(formatted);
+    parser_error_free(&perr);
+
+    check_result_t* result = check_analyze(parser);
+    parser_destroy(parser);
+
+    if (!result || result->count == 0) {
+        check_result_free(result);
+        char* empty = malloc(3);
+        if (empty) strcpy(empty, "[]");
+        return empty;
+    }
+
+    // Serialize to JSON: [{"severity":"warning","code":"W001","line":3,"col":8,"message":"..."}]
+    size_t buf_size = result->count * 512 + 32;
+    char* json = malloc(buf_size);
+    if (!json) {
+        check_result_free(result);
+        return NULL;
+    }
+
+    size_t pos = 0;
+    json[pos++] = '[';
+
+    for (size_t i = 0; i < result->count; i++) {
+        check_diag_t* d = &result->items[i];
+        const char* sev = (d->severity == CHECK_ERROR)   ? "error"   :
+                          (d->severity == CHECK_WARNING) ? "warning" : "info";
+        const char* msg = string_cstr(d->message);
+
+        if (i > 0) json[pos++] = ',';
+
+        // Write prefix
+        int n = snprintf(json + pos, buf_size - pos,
+            "{\"severity\":\"%s\",\"code\":\"%s\",\"line\":%u,\"col\":%u,\"message\":\"",
+            sev, d->code, d->line, d->column);
+        if (n < 0 || (size_t)n >= buf_size - pos) break;
+        pos += (size_t)n;
+
+        // JSON-escape message
+        for (const char* p = msg; *p && pos + 4 < buf_size; p++) {
+            if (*p == '"')      { json[pos++] = '\\'; json[pos++] = '"'; }
+            else if (*p == '\\') { json[pos++] = '\\'; json[pos++] = '\\'; }
+            else if (*p == '\n') { json[pos++] = '\\'; json[pos++] = 'n'; }
+            else                 { json[pos++] = *p; }
+        }
+
+        if (pos + 4 < buf_size) {
+            json[pos++] = '"';
+            json[pos++] = '}';
+        }
+    }
+
+    if (pos + 2 <= buf_size) {
+        json[pos++] = ']';
+        json[pos] = '\0';
+    } else {
+        json[buf_size - 1] = '\0';
+    }
+
+    check_result_free(result);
+    return json;
+}
+
+// === Formatter export ===
+
+EMSCRIPTEN_KEEPALIVE
+char* pseudo_format(const char* source) {
     if (!source) return NULL;
 
     string_t* src = string_create_from(source);
     if (!src) return NULL;
 
-    string_t* linted = lint(src);
+    string_t* formatted = format_source(src);
     string_destroy(src);
 
-    if (!linted) return NULL;
+    if (!formatted) return NULL;
 
     // Copy to malloc'd buffer for JS to free
-    const char* str = string_cstr(linted);
-    size_t len = string_length(linted);
+    const char* str = string_cstr(formatted);
+    size_t len = string_length(formatted);
     char* result = malloc(len + 1);
     if (result) {
         memcpy(result, str, len + 1);
     }
-    string_destroy(linted);
+    string_destroy(formatted);
     return result;
 }

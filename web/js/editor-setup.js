@@ -64,26 +64,26 @@
 
     btnBacMode.addEventListener('click', toggleBacMode);
 
-    // Lint function
-    function lintCode() {
+    // Format function
+    function formatCode() {
       const activeFile = files.find(f => f.id === activeFileId);
       if (!activeFile) return;
 
       const source = editor.getValue();
       const sourcePtr = Module.allocateUTF8(source);
-      const resultPtr = Module._pseudo_lint(sourcePtr);
+      const resultPtr = Module._pseudo_format(sourcePtr);
       Module._free(sourcePtr);
 
       if (resultPtr) {
-        const linted = Module.UTF8ToString(resultPtr);
+        const formatted = Module.UTF8ToString(resultPtr);
         Module._pseudo_free_output(resultPtr);
 
-        if (linted !== source) {
+        if (formatted !== source) {
           // Save cursor position
           const position = editor.getPosition();
 
           // Update editor content
-          editor.setValue(linted);
+          editor.setValue(formatted);
 
           // Restore cursor position
           if (position) {
@@ -92,17 +92,17 @@
           }
 
           // Update file content
-          activeFile.content = linted;
+          activeFile.content = formatted;
           saveState();
 
-          appendToConsole('Lint: cod normalizat.', 'system');
+          appendToConsole('Format: cod normalizat.', 'system');
         } else {
-          appendToConsole('Lint: nicio modificare necesară.', 'system');
+          appendToConsole('Format: nicio modificare necesară.', 'system');
         }
       }
     }
 
-    btnLint.addEventListener('click', lintCode);
+    btnFormat.addEventListener('click', formatCode);
 
     // Initialize Monaco Editor
     require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs' } });
@@ -252,4 +252,9 @@
 
       // Save state before page unload
       window.addEventListener('beforeunload', saveState);
+
+      // Inline diagnostics via check module
+      if (typeof initCheckDiagnostics === 'function') {
+        initCheckDiagnostics(Module, editor, monaco);
+      }
     });

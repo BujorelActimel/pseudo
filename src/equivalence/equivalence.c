@@ -1,6 +1,6 @@
 #include "pseudo/equivalence.h"
 #include "pseudo/parser.h"
-#include "pseudo/linter.h"
+#include "pseudo/formatter.h"
 #include "pseudo/string.h"
 #include <tree_sitter/api.h>
 #include <string.h>
@@ -359,7 +359,7 @@ static string_t* convert_repeat(parser_t* parser, TSNode node,
 
 static parser_t* parse_linted(const char* source, string_t** linted_out) {
     string_t* raw    = string_create_from(source);
-    string_t* linted = lint(raw);
+    string_t* linted = format_source(raw);
     string_destroy(raw);
 
     parser_t* parser = parser_create();

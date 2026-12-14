@@ -4,6 +4,7 @@
   "description": "Syntax highlighting for Romanian pseudocode (.pseudo files)",
   "version": "0.1.3",
   "publisher": "buji",
+  "license": "AGPL-3.0-or-later",
   "engines": {
     "vscode": "^1.75.0"
   },

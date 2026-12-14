@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Romanian BAC Pseudocode grammar for tree-sitter",
   "repository": "https://github.com/bujorelactimel/pseudo",
-  "license": "MIT",
+  "license": "AGPL-3.0-or-later",
   "author": {
     "name": "Bujor Mihai Alexandru",
     "email": "bujormihaialexandru@gmail.com",
